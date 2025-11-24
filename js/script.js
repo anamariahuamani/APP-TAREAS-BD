@@ -1,56 +1,127 @@
-//base de datos simulada 
-//esta variable simula una respuesta de tipo json desde el servidor
+// simulando una base de datos
 let tasks = [];
-
-//funcion para renderizar(accion de crear elementos en mi navegador) tareas existententes  en mi respuesta de api 
-const renderTasks = () =>{
-    const containerTasks = document.querySelector('#tasks');
-    containerTasks.innerHTML = "";
+const renderTasks = () => {
+    const tasksContainer = document.querySelector('#tasks');
+    tasksContainer.innerHTML = '';
     tasks.forEach((el) => {
-        const div = document.createElement('div'); 
-        div.className = 'task' + (el.done?" done":"");
+        const div = document.createElement('div');
+        div.className = 'task' + (el.done?" task-done":"");
         div.innerHTML = `
-        <span>${el.Text}</span>
-        <div>
-            <button onclick="toggleDone(${el.id})">${el.done ? '❌' : '✅'}</button>
-            <button onclick="editTask(${el.id})">✏️</button>
-            <button onclick="deleteTask(${el.id})">🗑️</button>
-        </div>
+            <span>${el.text}</span>
+            <div class="buttons"></div>
+                <button class="done" onclick="toggleDone(${el.id})">${el.done ? 'Undo' : 'Done'}</button>
+                <button class="edit" onclick="editTask(${el.id})">Edit</button>
+                <button class="delete" onclick="deleteTask(${el.id})">Delete</button>
+            </div>
         `;
-        containerTasks.appendChild(div);
+        tasksContainer.appendChild(div);
     });
-}
+};
 
-// creando funcion para agregar una tarea
-const addTask = (text) => {
-    const input = document.querySelector('#taskInput');
-    // validacion para evitar espacio en blanco
-    const cleanText = input.value.trim();
-    // validacion para agregar tarea vacia
-    if (!cleanText) {
-        alert('Por favor ingresa una tarea válida');
-        return;
-    }
-    // crear nuestro objeto
+// crear funcion para agregar tarea
+const addTask = () => {
+    const Input = document.querySelector('#task-input');
+    Swal.fire({
+  title: "Tarea agregada con éxito",
+  icon: "success",
+  draggable: true
+});
+    // validacion para evitar espacios en blanco
+    const cleanText = Input.value.trim();
+    // valicacion para evitar tareas vacias
+    if (cleanText=="") return Swal.fire({
+  icon: "error",
+  title: "Agregar tarea",
+  text: "El campo de tarea no puede estar vacío",
+});
     const newTask = {
-        id: Date.now(), //simular ID de base de datos
-        Text: cleanText,
-        done: false,
-        title: cleanText,
+        id: Date.now(),
+        text: cleanText,
+        done: false
     };
-    //agregar la nueva tarea a la lista de tareas
-    //tasks.push(newTask); // usando metodos 
-    tasks = [...tasks, newTask]; // con es6 destructuring
-    //limpiar input
-    input.value = '';
-    //renderizar las tareas
+    tasks.push(newTask);
+    Input.value = '';
     renderTasks();
-   
+};
+
+const toggleDone = (id) => {
+    const Toast = Swal.mixin({
+  toast: true,
+  position: "top-end",
+  showConfirmButton: false,
+  timer: 1000,
+  timerProgressBar: true,
+  didOpen: (toast) => {
+    toast.onmouseenter = Swal.stopTimer;
+    toast.onmouseleave = Swal.resumeTimer;
+  }
+});
+Toast.fire({
+  icon: "success",
+  title: "Tarea terminada"
+});
+    tasks = tasks.map((el) => el.id === id ? {...el, done: !el.done} : el);
+    renderTasks();
 }
-//marca tareas como completado
-const toggleDone=(id)=>{
-    tasks=tasks.map(el=>
-        el.id === id?{...el,done:!el.done}:el
-    )
-    renderTasks()
+// editar tarea
+const editTask = async (id) => {
+    const taskToEdit = tasks.find((el) => el.id === id);
+
+    const { value: newText } = await Swal.fire({
+        title: "Editar tarea",
+        input: "text",
+        inputLabel: "Modifica la tarea",
+        inputValue: taskToEdit.text,
+        showCancelButton: true,
+        confirmButtonText: "Guardar",
+        cancelButtonText: "Cancelar",
+        inputValidator: (value) => {
+            if (!value || value.trim() === "") {
+                return "⚠️ Debes ingresar un texto válido.";
+            }
+        }
+    });
+
+    // Si el usuario cancela
+    if (!newText) return;
+
+    const cleanText = newText.trim();
+
+    tasks = tasks.map((el) =>
+        el.id === id ? { ...el, text: cleanText } : el
+    );
+
+    Swal.fire({
+        icon: "success",
+        title: "Tarea actualizada ✨",
+        showConfirmButton: false,
+        timer: 1500
+    });
+
+    renderTasks();
+};
+
+
+// eliminar tarea    const newText = prompt("Edita la tarea:", taskToEdit.text);
+const deleteTask = (id) => {
+    Swal.fire({
+  title: "¿Estás seguro de eliminar esta tarea?",
+  text: "¡No podrás revertir esto!",
+  icon: "warning",
+  showCancelButton: true,
+  confirmButtonColor: "#3085d6",
+  cancelButtonColor: "#d33",
+  confirmButtonText: "Sí, eliminar!",
+  cancelButtonText: "Cancelar"
+}).then((result) => {
+  if (result.isConfirmed) {
+    tasks = tasks.filter((el) => el.id !== id);
+    Swal.fire({
+      title: "Eliminado!",
+      text: "Tu tarea ha sido eliminada.",
+      icon: "success"
+    });
+  }
+  renderTasks();
+});
 }
