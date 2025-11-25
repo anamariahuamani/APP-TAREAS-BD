@@ -1,127 +1,115 @@
-// simulando una base de datos
-let tasks = [];
-const renderTasks = () => {
-    const tasksContainer = document.querySelector('#tasks');
-    tasksContainer.innerHTML = '';
-    tasks.forEach((el) => {
-        const div = document.createElement('div');
-        div.className = 'task' + (el.done?" task-done":"");
-        div.innerHTML = `
-            <span>${el.text}</span>
-            <div class="buttons"></div>
-                <button class="done" onclick="toggleDone(${el.id})">${el.done ? 'Undo' : 'Done'}</button>
-                <button class="edit" onclick="editTask(${el.id})">Edit</button>
-                <button class="delete" onclick="deleteTask(${el.id})">Delete</button>
-            </div>
-        `;
-        tasksContainer.appendChild(div);
-    });
-};
+//1. Base de Datos simulada
+// esta variablesimula una respuesta de tipo json desde el servidor
+let tasks=[]
 
-// crear funcion para agregar tarea
-const addTask = () => {
-    const Input = document.querySelector('#task-input');
-    Swal.fire({
-  title: "Tarea agregada con éxito",
-  icon: "success",
-  draggable: true
-});
-    // validacion para evitar espacios en blanco
-    const cleanText = Input.value.trim();
-    // valicacion para evitar tareas vacias
-    if (cleanText=="") return Swal.fire({
-  icon: "error",
-  title: "Agregar tarea",
-  text: "El campo de tarea no puede estar vacío",
-});
-    const newTask = {
-        id: Date.now(),
-        text: cleanText,
-        done: false
-    };
-    tasks.push(newTask);
-    Input.value = '';
-    renderTasks();
-};
 
-const toggleDone = (id) => {
-    const Toast = Swal.mixin({
-  toast: true,
-  position: "top-end",
-  showConfirmButton: false,
-  timer: 1000,
-  timerProgressBar: true,
-  didOpen: (toast) => {
-    toast.onmouseenter = Swal.stopTimer;
-    toast.onmouseleave = Swal.resumeTimer;
-  }
-});
-Toast.fire({
-  icon: "success",
-  title: "Tarea terminada"
-});
-    tasks = tasks.map((el) => el.id === id ? {...el, done: !el.done} : el);
-    renderTasks();
+//2. existen 2 : renderizado por hidratacion y por 
+// funcion para renderizar (aacion de crear elementos en mi navegador) tareas
+// renderizar: es la accion que realiza el navegador ante la accion de un usuario
+const renderTasks=()=>{
+    const containerTasks=document.querySelector("#tasks")
+    containerTasks.innerHTML=""
+    tasks.forEach((el)=>{
+        const div=document.createElement("div") // esto creara un div automatico
+        div.className="task" + (el.done?" task-done":"") //aqui agregamos un espacio para en " task-done" (tambien se puede agregar en "task ") para que pueda usar las dos clases "task" y "task-done" del style.css
+        //agregaras al div la clase tasks y si es que mi tasks es de tipo done agregaras div. sera como hacer esto en css "<div class="tasks.done"></div>"
+        
+        // <div class="task task-done"><>
+        div.innerHTML=`
+        <span>${el.text}</span>
+        <div>
+          <button onclick="toggleDone(${el.id})">✅</button>
+          <button onclick="editTask(${el.id})">🖋️</button>
+          <button onclick="deleteTask(${el.id})">🗑️</button>
+        <div>
+        `
+        containerTasks.appendChild(div)
+    })
 }
-// editar tarea
-const editTask = async (id) => {
-    const taskToEdit = tasks.find((el) => el.id === id);
 
-    const { value: newText } = await Swal.fire({
-        title: "Editar tarea",
-        input: "text",
-        inputLabel: "Modifica la tarea",
-        inputValue: taskToEdit.text,
-        showCancelButton: true,
-        confirmButtonText: "Guardar",
-        cancelButtonText: "Cancelar",
-        inputValidator: (value) => {
-            if (!value || value.trim() === "") {
-                return "⚠️ Debes ingresar un texto válido.";
-            }
-        }
-    });
-
-    // Si el usuario cancela
-    if (!newText) return;
-
-    const cleanText = newText.trim();
-
-    tasks = tasks.map((el) =>
-        el.id === id ? { ...el, text: cleanText } : el
-    );
-
+//3. creando funcion para agregar una tarea
+const addTask=()=>{
+    const input=document.querySelector("#taskInput")
+    // alidacion para evitar espacios
+    const cleanText=input.value.trim()
+    // validacion para evitar tareas vacias
+    if (cleanText=="") return Swal.fire({
+        icon: "error",
+        title: "Completar campo",
+        text: "Something went wrong!",
+        footer: '<a href="#">Why do I have this issue?</a>'
+      });
+    // crear nuestro objeto 
+    const newTask={
+        id: Date.now(),//Simula ID de BD    genera demanera automatica la hora
+        text:cleanText,
+        done:false
+    }
+    //agregar a mi base datos (variable de tipo tasks)
+    //tasks.push(newTask) //usando metodos
+    tasks=[...tasks,newTask] // con es6 destructurin
+    // limpiar input
+    input.value=""
+    // renderiza
     Swal.fire({
+        position: "top-end",
         icon: "success",
-        title: "Tarea actualizada ✨",
+        title: "Tarea agregada",
         showConfirmButton: false,
-        timer: 1500
-    });
+        timer: 900
+      });
+    renderTasks()
+}
 
-    renderTasks();
-};
+//4. marcar taeas como completado
+const toggleDone=(id)=>{
+    tasks=tasks.map(el=>
+        el.id === id?{...el,done:!el.done}:el
+    )
+    renderTasks()
+}
 
+//5. editar una tarea
+const editTask=(id)=>{
+    const task=tasks.find(t=>t.id===id) //accedo a mi array tareas y a esa lista busco una tarea cuyo id sea igual al id que me pase la persona. si coincide capturar dicha tarea
+    //const newText=prompt("Editar la tarea:") // prompt es similar a alert pero muestra mensaje e input, permite ingresar texto. el primer parametro es TITULO de la alerta y el segundo parametro es un objeto (escribe el usuario). En newTask se almacena lo que ingrese.
+        Swal.fire({
+            title: "¿Editar tarea?",
+            input: "text",
+            inputValue:task.text,
+            inputAttributes: {
+              autocapitalize: "off"
+            },
+            showCancelButton: true,
+            confirmButtonText: "Cambiar",
+            showLoaderOnConfirm: true,
+            preConfirm: async (login) => {
+              
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+          }).then((result) => {
+            var newText=result.value
+            //5.1. validacion
+            if (newText === null || newText.trim() ==="") return
+        
+            //5.2. recorrer la tarea, una vez encontrado la tarea con el id indicado setear el nuevo texto
+            tasks=tasks.map(el=>
+                el.id === id ? {...el,text:newText}:el
+            )
+            renderTasks()
+          })
+    
+}
 
-// eliminar tarea    const newText = prompt("Edita la tarea:", taskToEdit.text);
-const deleteTask = (id) => {
+//6. eliminar tarea
+const deleteTask=(id)=>{
+    tasks=tasks.filter(t=>t.id!==id) //devuelveme todas las tareas menos el del id.
     Swal.fire({
-  title: "¿Estás seguro de eliminar esta tarea?",
-  text: "¡No podrás revertir esto!",
-  icon: "warning",
-  showCancelButton: true,
-  confirmButtonColor: "#3085d6",
-  cancelButtonColor: "#d33",
-  confirmButtonText: "Sí, eliminar!",
-  cancelButtonText: "Cancelar"
-}).then((result) => {
-  if (result.isConfirmed) {
-    tasks = tasks.filter((el) => el.id !== id);
-    Swal.fire({
-      title: "Eliminado!",
-      text: "Tu tarea ha sido eliminada.",
-      icon: "success"
-    });
-  }
-  renderTasks();
-});
+        position: "top-end",
+        icon: "warning",
+        title: "Se elimino la tarea",
+        showConfirmButton: false,
+        timer: 900
+      });
+    renderTasks()
 }
